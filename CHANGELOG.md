@@ -5,6 +5,14 @@ Notable changes to Another Boring Piece. Versions follow
 [GitHub release](https://github.com/jopesh/omarchy-boringday/releases) from a
 `v`-prefixed tag.
 
+## [Unreleased]
+
+### Fixed
+
+- The panel reaches the theme's colors through a qualified
+  `Commons.Color`, as the shell's own files do, so the plugin keeps resolving
+  them on Omarchy 4.5 / 4.6 and Qt 6.12.
+
 ## [1.2.0] — 2026-11-19
 
 ### Added

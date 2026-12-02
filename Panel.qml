@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -40,8 +41,8 @@ Panel {
   readonly property var selected: selectedIndex >= 0 && selectedIndex < pieces.length
     ? pieces[selectedIndex] : null
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
@@ -698,7 +699,7 @@ Panel {
                     implicitHeight: root.chipHeight
                     color: "transparent"
                     radius: Style.cornerRadius
-                    borderSpec: Border.controlSpec("normal", root.foreground, Color.accent)
+                    borderSpec: Border.controlSpec("normal", root.foreground, Commons.Color.accent)
 
                     Text {
                       id: chipLabel
@@ -1189,7 +1190,7 @@ Panel {
         && root.service.current.id === pieceRow.piece.id)
       text: visible ? "on wall" : ""
       textFormat: Text.PlainText
-      color: Color.accent
+      color: Commons.Color.accent
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption
     }
@@ -1242,7 +1243,7 @@ Panel {
     property bool alignRight: false
     property int currentIndex: -1
     readonly property var borderSpec: Border.localOrSurfaceSpec("popups", "border",
-      Color.popups.border, Color.popups.border, Style.normalBorderWidth)
+      Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
 
     signal picked(string value)
 
@@ -1331,7 +1332,7 @@ Panel {
     bottomPadding: Border.bottom(borderSpec) + Style.spacing.hairline
 
     background: BorderSurface {
-      color: Color.popups.background
+      color: Commons.Color.popups.background
       borderSpec: menu.borderSpec
       radius: Style.cornerRadius
     }
@@ -1386,13 +1387,13 @@ Panel {
               visible: entry.modelData.separatorBefore === true && entry.index > 0
               width: parent.width
               height: Style.spacing.hairline
-              color: Util.alpha(Color.popups.text, 0.15)
+              color: Util.alpha(Commons.Color.popups.text, 0.15)
             }
 
             Rectangle {
               width: parent.width
               height: Style.spacing.popupRowHeight
-              color: entry.hot ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+              color: entry.hot ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
 
               Text {
                 id: entryLabel
@@ -1403,9 +1404,9 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (entry.modelData.checked ? "✓  " : "") + entry.modelData.label
                 textFormat: Text.PlainText
-                color: !entry.usable ? Qt.darker(Color.popups.text, 1.8)
-                  : entry.hot ? Style.hoverStateColor(Color.popups.text, Color.accent)
-                  : Color.popups.text
+                color: !entry.usable ? Qt.darker(Commons.Color.popups.text, 1.8)
+                  : entry.hot ? Style.hoverStateColor(Commons.Color.popups.text, Commons.Color.accent)
+                  : Commons.Color.popups.text
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.bodySmall
                 elide: Text.ElideRight
@@ -1441,7 +1442,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: entry.modelData.hint || ""
                 textFormat: Text.PlainText
-                color: Qt.darker(Color.popups.text, 1.8)
+                color: Qt.darker(Commons.Color.popups.text, 1.8)
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
               }
