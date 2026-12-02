@@ -1,10 +1,25 @@
 # Another Boring Piece — for Omarchy
 
-![Preview Image](preview.png)
-
 Hand-picked fine art from [anotherboring.day](https://anotherboring.day) as your
 Omarchy background. A pill in the bar opens today's piece plus two more, one
 click sets any of them, and an optional schedule keeps the wall moving.
+
+![Today's piece on the wall, with the panel open beside it](preview.png)
+
+- **Today and two more.** The daily release, plus two pieces drawn at random —
+  shuffle for another two.
+- **Preview before you set.** Browsing a row only previews it; the wall changes
+  when you say so.
+- **Keep what you like.** Save a copy, or add a piece to the current theme so it
+  survives a theme switch.
+- **A desktop from a painting.** With [aether](https://github.com/omacom-io/aether)
+  installed, build a whole theme from the artwork — the More menu previews its
+  palette first.
+- **Rotation, if you want it.** Every 1, 3, 12 or 24 hours, or follow the daily
+  release.
+- **Keyboard and command line.** Every action in the panel has a key, and
+  `omarchy-shell boringday` sets, rotates and installs pieces with no bar
+  widget on screen.
 
 The Omarchy port of the
 [Raycast extension](https://github.com/raycast/extensions/tree/main/extensions/another-boring-piece)
@@ -31,6 +46,18 @@ omarchy plugin enable boringday.wallpapers right
 ```
 
 ## Using it
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="screenshots/panel.png" alt="The panel: today's piece previewed, its title, artist, tags and description, the list of three pieces, and the rotation settings"></td>
+    <td width="50%" valign="top">
+      <img src="screenshots/more-menu.png" alt="The More menu open, with Build a theme from it highlighted and six palette dots beside it">
+      <p>The <b>More</b> menu holds everything beyond setting the wall. Highlight
+      <b>Build a theme from it</b> and the six dots show the palette aether
+      would read out of the piece, before anything is changed.</p>
+    </td>
+  </tr>
+</table>
 
 Click the 󰋩 pill to open the panel; middle-click refetches today's set. The
 pill becomes 󰚰 while rotation is on — the glyph carries the state, so the bar
