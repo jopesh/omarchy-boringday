@@ -5,6 +5,18 @@ Notable changes to Another Boring Piece. Versions follow
 [GitHub release](https://github.com/jopesh/omarchy-boringday/releases) from a
 `v`-prefixed tag.
 
+## [Unreleased]
+
+### Security
+
+- Images are fetched only from anotherboring.day's CDNs (`res.cloudinary.com`,
+  `imagedelivery.net`) and `anotherboring.day` itself. A piece whose image URL
+  names any other host, a non-default port or user info is dropped. Redirects
+  are no longer left to curl: each hop is checked against the same host list
+  before it is requested, with at most five hops inside the original timeout.
+  This stops the API from pointing the plugin at arbitrary hosts, including
+  addresses on the local network.
+
 ## [1.2.1] — 2026-12-02
 
 ### Fixed
