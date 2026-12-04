@@ -10,6 +10,16 @@ var API_RANDOM = "https://service.anotherboring.day/api/wallpapers/random-human"
 var ART_PAGE = "https://anotherboring.day/art/"
 var SITE = "https://anotherboring.day/"
 
+// Where an image is allowed to come from. The API names the file it wants us
+// to fetch, so without a list the API would get to point curl at any https
+// host it liked, an address on the user's own network included. These are the
+// two CDNs anotherboring.day serves from, plus the site itself. IMAGE_HOSTS
+// must match exactly, and IMAGE_DOMAINS match themselves or any subdomain.
+// Service builds the shell's check from these same two lists, and that check
+// runs on every redirect as well as on the first request.
+var IMAGE_HOSTS = ["res.cloudinary.com", "imagedelivery.net"]
+var IMAGE_DOMAINS = ["anotherboring.day"]
+
 // The rotation periods the panel cycles through. A value set by hand in
 // shell.json is still honored as-is — the panel names whatever it finds
 // through intervalLabel(), and cycling from it lands on the nearest preset.
@@ -215,6 +225,39 @@ function boundedUrl(value) {
   return u
 }
 
+// The host of an https URL, lowercased, or "" when it has one we will not
+// fetch from: user info (`https://cdn@elsewhere`) is refused outright, and so
+// is any port other than the default, since an image CDN has no reason to
+// name one.
+function urlHost(value) {
+  var u = String(value === undefined || value === null ? "" : value)
+  var m = /^https:\/\/([^\/?#]*)/.exec(u)
+  if (!m) return ""
+  var authority = m[1]
+  if (authority.indexOf("@") !== -1) return ""
+  var host = authority.replace(/:443$/, "").toLowerCase()
+  if (!/^[a-z0-9.-]+$/.test(host)) return ""
+  return host
+}
+
+function isImageHost(host) {
+  var h = String(host || "")
+  if (!h) return false
+  if (IMAGE_HOSTS.indexOf(h) !== -1) return true
+  for (var i = 0; i < IMAGE_DOMAINS.length; i++) {
+    var d = IMAGE_DOMAINS[i]
+    if (h === d || (h.length > d.length && h.substring(h.length - d.length - 1) === "." + d))
+      return true
+  }
+  return false
+}
+
+// A URL we will fetch an image from: a boundedUrl() on one of the hosts above.
+function imageUrl(value) {
+  var u = boundedUrl(value)
+  return u && isImageHost(urlHost(u)) ? u : ""
+}
+
 // The last cheap place to bound a payload is in front of JSON.parse, so that
 // is where it is bounded. Throws like the parse it wraps: every caller is
 // already prepared for a response it cannot read.
@@ -231,9 +274,10 @@ function thumbnailUrl(url, width) {
   var u = String(url || "")
   var w = Math.max(1, Math.round(Number(width) || 640))
   if (!u) return ""
-  if (u.indexOf("cloudinary.com") !== -1 && u.indexOf("/upload/") !== -1)
+  var host = urlHost(u)
+  if (host === "res.cloudinary.com" && u.indexOf("/upload/") !== -1)
     return u.replace("/upload/", "/upload/w_" + w + ",c_limit,q_auto,f_auto/")
-  if (u.indexOf("imagedelivery.net") !== -1)
+  if (host === "imagedelivery.net")
     return u.replace(/\/([^\/]+)$/, "/w=" + w + ",fit=contain")
   return u
 }
@@ -260,7 +304,9 @@ function normalize(raw) {
   if (!raw || typeof raw !== "object") return null
   if (!isSafeId(raw.id)) return null
   var id = String(raw.id)
-  var url = boundedUrl(raw.url)
+  // A piece whose image lives anywhere else is dropped, not shown without a
+  // picture: every action on a piece starts by fetching its image.
+  var url = imageUrl(raw.url)
   if (!url) return null
   var thumb = thumbnailUrl(url, 640)
   return {

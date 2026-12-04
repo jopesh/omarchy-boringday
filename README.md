@@ -206,8 +206,12 @@ dropped network degrades to a stale preview rather than a broken one. Nothing
 off the network is taken on trust: responses have a size `curl` refuses to
 exceed mid-download, records are cut to a bounded shape, and every image is
 checked against its own header — type and decoded dimensions — before it is
-previewed or set. The ceilings are the `MAX_` constants at the top of
-`Model.js`.
+previewed or set. Images come only from anotherboring.day's two CDNs
+(`res.cloudinary.com`, `imagedelivery.net`) and the site itself. A piece that
+points anywhere else is dropped, and redirects are followed one hop at a time,
+with each hop checked against the same list before it is requested. The host
+list is `IMAGE_HOSTS` / `IMAGE_DOMAINS` and the ceilings are the `MAX_`
+constants, all at the top of `Model.js`.
 
 ## License
 
