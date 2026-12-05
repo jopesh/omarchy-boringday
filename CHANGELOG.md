@@ -5,7 +5,7 @@ Notable changes to Another Boring Piece. Versions follow
 [GitHub release](https://github.com/jopesh/omarchy-boringday/releases) from a
 `v`-prefixed tag.
 
-## [Unreleased]
+## [1.2.3] — 2026-12-05
 
 ### Security
 
@@ -142,6 +142,7 @@ Notable changes to Another Boring Piece. Versions follow
   current theme, `d` to save a copy, and a `boringday` IPC target so all of it
   works with no bar widget on screen.
 
+[1.2.3]: https://github.com/jopesh/omarchy-boringday/releases/tag/v1.2.3
 [1.2.2]: https://github.com/jopesh/omarchy-boringday/releases/tag/v1.2.2
 [1.2.1]: https://github.com/jopesh/omarchy-boringday/releases/tag/v1.2.1
 [1.2.0]: https://github.com/jopesh/omarchy-boringday/releases/tag/v1.2.0
