@@ -5,6 +5,21 @@ Notable changes to Another Boring Piece. Versions follow
 [GitHub release](https://github.com/jopesh/omarchy-boringday/releases) from a
 `v`-prefixed tag.
 
+## [Unreleased]
+
+### Security
+
+- curl runs with `-q` and `--globoff` for the API and every image fetch. With
+  `-q`, a `~/.curlrc` can no longer turn redirects back on behind the per-hop
+  host check, or add a proxy or `insecure`. With `--globoff`, a URL with
+  `[…]` or `{…}` in it is one transfer instead of many, so the hop count and
+  timeout cover all of it.
+- Cached thumbnails go through the same image check as a fresh download
+  (type, dimensions and size) before the panel shows them. One that fails is
+  deleted and fetched again, and the panel is only given thumbnails that
+  passed. The palette preview checks the full image and the thumbnail the same
+  way before aether reads either.
+
 ## [1.2.2] — 2026-12-04
 
 ### Security

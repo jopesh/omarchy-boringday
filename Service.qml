@@ -216,8 +216,14 @@ Item {
   // own and will hold whatever it is handed, so the producer is the only place
   // a limit means anything. Past the ceiling curl gives up with exit 63 and
   // the response is never parsed.
+  //
+  // `-q` has to be the first argument, and it keeps curl from reading
+  // ~/.curlrc, where a `location` line would turn redirects back on and a
+  // `proxy` or `insecure` line would quietly undo the rest of this.
+  // `--globoff` keeps a URL as the one URL it is: curl otherwise expands
+  // `[1-100]` and `{a,b}` into a transfer for each match.
   function jsonFetch(endpoint) {
-    return ["curl", "-fsS", "--proto", "=https",
+    return ["curl", "-q", "--globoff", "-fsS", "--proto", "=https",
       "--max-time", "20", "--max-filesize", String(Model.MAX_JSON_CHARS),
       endpoint + "?cacheBust=" + Date.now()]
   }
@@ -394,7 +400,10 @@ Item {
     "    if [ \"$left\" -lt 1 ] || ! url_host_ok \"$url\"; then",
     "      rm -f \"$tmp\"; return 1",
     "    fi",
-    "    if ! next=$(curl -fsS --proto '=https' --max-time \"$left\" \\",
+    // -q first and --globoff for the reasons given at jsonFetch(): no
+    // ~/.curlrc to turn redirects back on behind the check, and one URL is
+    // one transfer, so the hop count and the deadline cover everything.
+    "    if ! next=$(curl -q --globoff -fsS --proto '=https' --max-time \"$left\" \\",
     "        --max-filesize \"$max_bytes\" -o \"$tmp\" -w '%{redirect_url}' \"$url\"); then",
     "      rm -f \"$tmp\"; return 1",
     "    fi",
@@ -442,10 +451,17 @@ Item {
   // Thumbnails are fetched to disk with curl rather than handed to Image as
   // https URLs: the panel then renders from the local file, which survives a
   // dropped network and keeps image loading off Qt's network stack entirely.
-  // A path is published only once its file exists, so the Image binding flips
-  // straight from empty to a loadable source.
+  // A path is published only once the script has vouched for its file, so the
+  // Image binding flips straight from empty to a loadable source.
+  //
+  // That holds for a cached thumbnail too. The cache directory is writable by
+  // anything running as the user, so a file that is already there goes
+  // through the same image_ok as a fresh download before it is used again,
+  // and one that fails is deleted and fetched anew. The script prints the id
+  // of every thumbnail that passed, and only those are handed to the panel.
 
   property bool thumbsPending: false
+  property var thumbsReady: []
 
   readonly property string thumbScript: [
     "set -euo pipefail",
@@ -455,8 +471,11 @@ Item {
     "while IFS=$'\\t' read -r id url max_bytes max_edge max_pixels; do",
     "  if [ -z \"${id:-}\" ] || [ -z \"${url:-}\" ]; then continue; fi",
     "  out=\"$dir/$id.jpg\"",
-    "  if [ -s \"$out\" ]; then continue; fi",
-    "  fetch_image \"$url\" \"$out\" \"$max_bytes\" \"$max_edge\" \"$max_pixels\" 30 || true",
+    "  if ! image_ok \"$out\" \"$max_bytes\" \"$max_edge\" \"$max_pixels\"; then",
+    "    rm -f -- \"$out\"",
+    "    fetch_image \"$url\" \"$out\" \"$max_bytes\" \"$max_edge\" \"$max_pixels\" 30 || continue",
+    "  fi",
+    "  printf '%s\\n' \"$id\"",
     "done <<< \"$2\"",
     "{ ls -1t \"$dir\" 2>/dev/null || true; } | tail -n +61 | while IFS= read -r stale; do rm -f -- \"$dir/$stale\"; done"
   ].join("\n")
@@ -471,6 +490,7 @@ Item {
     for (var i = 0; i < pieces.length; i++)
       lines.push([pieces[i].id, pieces[i].thumbnailUrl]
         .concat(thumbLimitsFor(pieces[i])).join("\t"))
+    thumbsReady = []
     thumbProc.command = scriptCommand(300, thumbScript, [thumbDir, lines.join("\n")])
     thumbProc.running = true
   }
@@ -484,12 +504,25 @@ Item {
   function publishThumbnails() {
     var next = ({})
     for (var i = 0; i < pieces.length; i++)
-      next[pieces[i].id] = thumbDir + "/" + pieces[i].id + ".jpg"
+      if (thumbsReady.indexOf(pieces[i].id) !== -1)
+        next[pieces[i].id] = thumbDir + "/" + pieces[i].id + ".jpg"
     thumbs = next
   }
 
   Process {
     id: thumbProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      // One id per line, and only ids: anything else in the output is not
+      // something the script printed on purpose.
+      onStreamFinished: {
+        var ready = []
+        var lines = String(text || "").split("\n")
+        for (var i = 0; i < lines.length && ready.length < Model.MAX_SCANNED_RECORDS; i++)
+          if (Model.isSafeId(lines[i])) ready.push(lines[i])
+        root.thumbsReady = ready
+      }
+    }
     onExited: function () {
       root.publishThumbnails()
       if (root.thumbsPending) {
@@ -1056,6 +1089,11 @@ Item {
   // fill a menu row. Asked again every time the menu opens, since a Set may
   // have fetched the full image since; it takes a fraction of a second, and
   // the last answer stays on screen until the new one lands.
+  //
+  // Either file is checked with image_ok before aether reads it, each against
+  // its own ceilings: the full image may have been written into the cache by
+  // something other than this plugin since it was set. A full image that fails
+  // falls back to the thumbnail, and a thumbnail that fails means no preview.
 
   // "<id>|<mode>|<light>" → sixteen "#rrggbb" strings.
   property var palettes: ({})
@@ -1073,14 +1111,21 @@ Item {
 
   readonly property string paletteScript: [
     "set -euo pipefail",
+    imageTools,
     "full=$1",
     "thumb=$2",
     "mode=$3",
     "light=$4",
+    "read -r full_bytes full_edge full_pixels <<< \"$5\"",
+    "read -r thumb_bytes thumb_edge thumb_pixels <<< \"$6\"",
     "command -v aether >/dev/null 2>&1 || exit 5",
-    "src=$thumb",
-    "if [ -f \"$full\" ]; then src=$full; fi",
-    "[ -f \"$src\" ] || exit 6",
+    "if image_ok \"$full\" \"$full_bytes\" \"$full_edge\" \"$full_pixels\"; then",
+    "  src=$full",
+    "elif image_ok \"$thumb\" \"$thumb_bytes\" \"$thumb_edge\" \"$thumb_pixels\"; then",
+    "  src=$thumb",
+    "else",
+    "  exit 6",
+    "fi",
     "args=(--extract-palette \"$src\" --extract-mode \"$mode\")",
     "if [ \"$light\" = \"1\" ]; then args+=(--light-mode); fi",
     "aether \"${args[@]}\""
@@ -1099,7 +1144,8 @@ Item {
     paletteKey = paletteKeyFor(piece)
     paletteProc.command = scriptCommand(20, paletteScript, [
       wallpaperDir + "/" + piece.id + Model.extensionFor(piece.url),
-      thumb, extractMode, lightMode ? "1" : "0"])
+      thumb, extractMode, lightMode ? "1" : "0", imageLimits,
+      thumbLimitsFor(piece).join(" ")])
     paletteProc.running = true
   }
 
